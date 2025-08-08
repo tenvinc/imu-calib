@@ -1,10 +1,14 @@
 import numpy as np
 import argparse
 import time
+from enum import IntEnum
 
 from code.helpers import *
 from code.cost_functions import *
 from code.utilities import *
+from code.calib_params import CalibParams
+from code.datatypes import ImuIndex, GyrParams, AccParams
+
 
 np.set_printoptions(edgeitems=30, linewidth=1000, formatter={'float': '{: 0.4f}'.format})
 
@@ -14,18 +18,22 @@ if __name__ == '__main__':
         required = True, type = int)
     parser.add_argument('--file', help = 'Path to file with data from IMU.',
         required = True, type = str)
+    
     args = parser.parse_args()
+    
+    # TODO: read params from yaml file
+    calib_params = CalibParams()
 
     dt = 1 / args.sampling_frequency
     datafile = args.file
 
     # read file with ax, ay, az, wx, wy, wz measurements from IMU
-    imu_data = np.genfromtxt(datafile, delimiter=' ')
-    standstill = generate_standstill_flags(imu_data)
+    imu_data = np.genfromtxt(datafile, delimiter=calib_params.input_delimiter)
+    standstill = generate_standstill_flags(imu_data, calib_params)
 
     plot_imu_data_and_standstill(imu_data, standstill)
 
-    accs, angs = imu_data[:,0:3], imu_data[:,3:6]
+    accs, angs = imu_data[:,ImuIndex.AX:ImuIndex.AZ+1], imu_data[:,ImuIndex.WX:ImuIndex.WZ+1]
 
     # find accelerometer calibration parameters and calibrate accel measurements
     theta_found_acc = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
@@ -42,7 +50,7 @@ if __name__ == '__main__':
 
     # find gyroscope calibration parameters
     theta_found_gyr = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-    theta_found_gyr[-6:-3] = np.mean(angs[0:100,:], axis=0)
+    theta_found_gyr[GyrParams.BX:GyrParams.BZ+1] = np.mean(angs[0:calib_params.bias_compute_sample_size,:], axis=0)
 
     residualSum = lambda: np.sum(np.rad2deg(residual_gyr(theta_found_gyr, 
              angs, 

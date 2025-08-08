@@ -3,19 +3,20 @@ import numpy as np
 
 from code.quaternion import Quaternion
 from code.helpers import integrate_gyroscope
+from code.calib_params import CalibParams
 
-def generate_standstill_flags(imu_data):
+def generate_standstill_flags(imu_data, calib_params: CalibParams):
     standstill = np.zeros(len(imu_data))
     counter_after_motion = 60
     # generate standstill flags
     for i, m in enumerate(imu_data):
-        if np.linalg.norm(m[3:6]) < 0.13:
+        if np.linalg.norm(m[3:6]) < calib_params.standstill_accel_threshold:
             counter_after_motion += 1
-            if counter_after_motion > 60:
+            if counter_after_motion > calib_params.min_standstill_cnt:
                 standstill[i] = 1
         else:
             standstill[i] = 0
-            standstill[i-60:i] = 0
+            standstill[i-calib_params.min_standstill_cnt:i] = 0
             counter_after_motion = 0
 
     return standstill
