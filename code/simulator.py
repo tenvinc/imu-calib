@@ -1,6 +1,6 @@
 import numpy as np
 
-from code.quaternion import *
+from code.datatypes import Quaternion
 from code.imu_model import sensor_error_model, misalignment
 
 def slerp(q_from, q_to, fraction):

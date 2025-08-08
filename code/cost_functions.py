@@ -1,7 +1,7 @@
 import numpy as np
 
 from code.imu_model import sensor_error_model, misalignment
-from code.quaternion import Quaternion
+from code.datatypes import Quaternion
 
 def residual_acc(theta, accs, idxs, least_squares = True):
     '''

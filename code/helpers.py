@@ -2,7 +2,7 @@ import numpy as np
 import scipy.optimize as optimize
 
 from code.imu_model import sensor_error_model, misalignment
-from code.quaternion import Quaternion
+from code.datatypes import Quaternion
 
 def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_standstill):
     '''

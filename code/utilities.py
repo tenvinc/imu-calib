@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from code.quaternion import Quaternion
+from code.datatypes import Quaternion
 from code.helpers import integrate_gyroscope
 from code.calib_params import CalibParams
 
