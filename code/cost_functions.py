@@ -1,7 +1,7 @@
 import numpy as np
 
 from code.imu_model import sensor_error_model, misalignment
-from code.datatypes import Quaternion, ImuSegmentMap
+from code.datatypes import Quaternion, ImuSegmentMap, MotionSegment
 
 def residual_acc(theta, accs, idxs, gravity_norm, least_squares = True):
     '''
@@ -36,7 +36,7 @@ def residual_acc(theta, accs, idxs, gravity_norm, least_squares = True):
         return z.flatten() @ z.flatten()
 
 
-def residual_gyr(theta, gyrs, accs, segment_map: ImuSegmentMap, dt, least_squares = True):
+def residual_gyr(theta, gyrs, accs, good_motion_segments: list[MotionSegment], segment_map: ImuSegmentMap, dt, least_squares = True):
     '''
     Gyroscope cost function according to equation (16) in the paper
     '''
@@ -46,12 +46,10 @@ def residual_gyr(theta, gyrs, accs, segment_map: ImuSegmentMap, dt, least_square
     acc_to_gyro = misalignment(theta[-3:])
     Rm = np.linalg.inv(acc_to_gyro)
     
-    # find the indexes, when the sensor was rotated
-    motion_segments = segment_map.motion_segments
     margin = 5
     
-    z = np.zeros(2 * len(motion_segments))
-    for i, motion_segment in enumerate(motion_segments):
+    z = np.zeros(2 * len(good_motion_segments))
+    for i, motion_segment in enumerate(good_motion_segments):
         prev_ss, next_ss = segment_map.query_next_prev_ss(motion_segment) 
 
         if prev_ss is None or next_ss is None:

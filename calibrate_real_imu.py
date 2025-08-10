@@ -48,7 +48,10 @@ if __name__ == '__main__':
     print(theta_found_acc)
     accs_calibrated = calibrate_accelerometer(accs, theta_found_acc)
     plot_accelerations_before_and_after(accs, accs_calibrated)
-
+    
+    # filter useful motion segments
+    good_motion_segments = filter_good_motion_segments(segment_map.motion_segments, calib_params)
+    print(f"Filtered {len(good_motion_segments)} vs Original {len(segment_map.motion_segments)}")
 
     # find gyroscope calibration parameters
     theta_found_gyr = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
@@ -57,14 +60,19 @@ if __name__ == '__main__':
     residualSum = lambda: np.sum(np.rad2deg(residual_gyr(theta_found_gyr, 
              angs, 
              accs_calibrated,
+             good_motion_segments,
              segment_map, dt))**2)
 
     print("Gyroscope residuals before calibration: ", residualSum())
     time_start = time.time()
     theta_found_gyr = find_calib_params_gyr(True, residual_gyr, theta_found_gyr, 
-        angs, accs_calibrated, segment_map, 1.0/args.sampling_frequency, calib_params)
+        angs, accs_calibrated, good_motion_segments, segment_map, dt, calib_params)
     time_end = time.time()
     print("GYR calibration done in: ", time_end - time_start, "seconds")
     print("[ S_X     S_Y     S_Z     NO_X    NO_Y    NO_Z    B_X     B_Y     B_Z     E_X     E_Y     E_Z  ]")
     print(theta_found_gyr)
     print("Gyroscope residuals after calibration: ", residualSum())
+    
+    total_motion_time = sum((segment.size / calib_params.imu_freq) for segment in good_motion_segments)
+    print(f"Total motion duration: {total_motion_time:.2f}s")
+    print("Gyroscope residuals after calibration (/s): ", residualSum() / total_motion_time)

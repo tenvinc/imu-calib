@@ -23,3 +23,15 @@ class CalibParams:
         self.gyr_x_scales = [10., 10., 10., 10., 10., 10., 10., 10., 10., 10, 10, 10]
         self.gyr_param_bounds_min = [-0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11]
         self.gyr_param_bounds_max = [0.11,   0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11]
+        
+        # preprocessing filter to choose good motion segments
+        self._motion_segment_min_dur = 1.0
+        self._motion_segment_max_dur = 5.0
+        
+    @property
+    def motion_segment_min_len(self):
+        return int(self._motion_segment_min_dur * self.imu_freq)
+
+    @property
+    def motion_segment_max_len(self):
+        return int(self._motion_segment_max_dur * self.imu_freq)

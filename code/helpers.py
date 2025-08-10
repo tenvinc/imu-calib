@@ -2,7 +2,7 @@ import numpy as np
 import scipy.optimize as optimize
 
 from code.imu_model import sensor_error_model, misalignment
-from code.datatypes import Quaternion
+from code.datatypes import Quaternion, MotionSegment
 from code.calib_params import CalibParams
 
 def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_standstill, calib_params: CalibParams):
@@ -25,7 +25,7 @@ def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_st
         )
     return res.x
 
-def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accelerations, standstill_flags, dt, calib_params: CalibParams):
+def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accelerations, good_motion_segments, segment_map, dt, calib_params: CalibParams):
     '''
     Find calibration parameters according to cost function from eq. (16)
     For details see residual_gyr function inside cost_functions.py
@@ -35,7 +35,8 @@ def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accele
             theta, 
             args=(ang_velocities, 
                   accelerations,
-                  standstill_flags,
+                  good_motion_segments,
+                  segment_map,
                   dt,
                   least_squares,),
             max_nfev = calib_params.gyr_max_nfev,
@@ -87,3 +88,16 @@ def integrate_gyroscope(roll, pitch, yaw, measurements, dt, return_as = 'array')
         else:
             orientations.append(q)
     return orientations
+
+def filter_good_motion_segments(motion_segments: list[MotionSegment], calib_params: CalibParams) -> list[MotionSegment]:
+    filtered = []
+    for segment in motion_segments:
+        if not is_motion_segment_duration_good(segment, calib_params):
+            continue
+        filtered.append(segment)
+        
+    return filtered
+
+def is_motion_segment_duration_good(segment: MotionSegment, calib_params: CalibParams):
+    segment_len = segment.size
+    return segment_len >= calib_params.motion_segment_min_len and segment_len <=calib_params.motion_segment_max_len
