@@ -7,7 +7,7 @@ from code.helpers import *
 from code.cost_functions import *
 from code.utilities import *
 from code.calib_params import CalibParams
-from code.datatypes import ImuIndex, GyrParams, AccParams
+from code.datatypes import ImuIndex, GyrParams, ImuSegmentMap
 
 
 np.set_printoptions(edgeitems=30, linewidth=1000, formatter={'float': '{: 0.4f}'.format})
@@ -31,6 +31,8 @@ if __name__ == '__main__':
     imu_data = np.genfromtxt(datafile, delimiter=calib_params.input_delimiter)
     standstill = generate_standstill_flags(imu_data, calib_params)
 
+    segment_map = ImuSegmentMap(standstill)
+    
     plot_imu_data_and_standstill(imu_data, standstill)
 
     accs, angs = imu_data[:,ImuIndex.AX:ImuIndex.AZ+1], imu_data[:,ImuIndex.WX:ImuIndex.WZ+1]
@@ -55,12 +57,12 @@ if __name__ == '__main__':
     residualSum = lambda: np.sum(np.rad2deg(residual_gyr(theta_found_gyr, 
              angs, 
              accs_calibrated,
-             standstill, dt))**2)
+             segment_map, dt))**2)
 
     print("Gyroscope residuals before calibration: ", residualSum())
     time_start = time.time()
     theta_found_gyr = find_calib_params_gyr(True, residual_gyr, theta_found_gyr, 
-        angs, accs_calibrated, standstill, 1.0/args.sampling_frequency, calib_params)
+        angs, accs_calibrated, segment_map, 1.0/args.sampling_frequency, calib_params)
     time_end = time.time()
     print("GYR calibration done in: ", time_end - time_start, "seconds")
     print("[ S_X     S_Y     S_Z     NO_X    NO_Y    NO_Z    B_X     B_Y     B_Z     E_X     E_Y     E_Z  ]")

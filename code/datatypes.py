@@ -150,3 +150,96 @@ class Quaternion():
         t4 = 1.0 - 2.0 * (q[2] * q[2] + q[3] * q[3])
         yaw = np.arctan2(t3, t4)[0]
         return (roll, pitch, yaw)
+
+class MotionSegment():
+    '''
+    Represents a segment of motion, defined by start and end index (not inclusive)
+    '''
+    def __init__(self, start: int, end: int, id: int):
+        self.id = id
+        self.start = start
+        # Not inclusive
+        self.end = end
+    
+    @property
+    def size(self):
+        return self.end - self.start
+    
+    def __str__(self):
+        return f"RotatingSegment(start={self.start}, end={self.end})"
+    
+    def __repr__(self):
+        return self.__str__()
+
+class StandstillSegment():
+    '''
+    Represents a segment of standstill, defined by start and end index (not inclusive)
+    '''
+    def __init__(self, start: int, end: int, id: int):
+        self.id = id
+        self.start = start
+        # Not inclusive
+        self.end = end
+
+    @property
+    def size(self):
+        return self.end - self.start
+    
+    def __str__(self):
+        return f"StandstillSegment(start={self.start}, end={self.end})"
+    
+    def __repr__(self):
+        return self.__str__()
+    
+class ImuSegmentMap():
+    '''
+    Represents segmentation of IMU data into standstill and rotating segments.
+    '''
+    def __init__(self, standstill_flags):
+        self._standstill_segments = []
+        self._motion_segments = []
+        # Mapping each motion_segment to previous and next standstill segment
+        self._motion_adj_ss_map = {}
+        self._data_len = standstill_flags.shape[0]
+
+        standstill_changes = np.hstack((0, np.diff(standstill_flags)))
+        motion_changes = np.where(standstill_changes != 0)[0]
+
+        # Segment into standstill and motion segments
+        running_idx = 0
+        for idx in motion_changes:
+            if standstill_changes[idx] > 0: 
+                motion_segment = MotionSegment(running_idx, idx, len(self._motion_segments))
+                running_idx = motion_segment.end
+                self._motion_segments.append(motion_segment)
+                self._motion_adj_ss_map[motion_segment.id] = (len(self._standstill_segments) - 1, len(self._standstill_segments))
+            if standstill_changes[idx] < 0: 
+                standstill_segment = StandstillSegment(running_idx, idx, len(self._standstill_segments))
+                running_idx = standstill_segment.end
+                self._standstill_segments.append(standstill_segment)
+                
+        if standstill_flags[-1] == 1:
+            standstill_segment = StandstillSegment(running_idx, standstill_flags.shape[0], len(self._standstill_segments))
+            self._standstill_segments.append(standstill_segment)
+        else:
+            motion_segment = MotionSegment(running_idx, standstill_flags.shape[0], len(self._motion_segments))
+            self._motion_segments.append(motion_segment)
+            self._motion_adj_ss_map[motion_segment.id] = (len(self._standstill_segments) - 1, None)
+
+    @property
+    def motion_segments(self):
+        return self._motion_segments
+
+    @property
+    def standstill_segments(self):
+        return self._standstill_segments
+    
+    @property
+    def data_length(self):
+        return self._data_len
+    
+    def query_next_prev_ss(self, motion_segment):
+        prev_ss_idx, next_ss_idx = self._motion_adj_ss_map[motion_segment.id]
+        prev_ss = None if prev_ss_idx < 0 or prev_ss_idx >= len(self._standstill_segments) else self._standstill_segments[prev_ss_idx]
+        next_ss = None if next_ss_idx < 0 or next_ss_idx >= len(self._standstill_segments) else self._standstill_segments[next_ss_idx]
+        return (prev_ss, next_ss)

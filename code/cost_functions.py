@@ -1,7 +1,7 @@
 import numpy as np
 
 from code.imu_model import sensor_error_model, misalignment
-from code.datatypes import Quaternion
+from code.datatypes import Quaternion, ImuSegmentMap
 
 def residual_acc(theta, accs, idxs, gravity_norm, least_squares = True):
     '''
@@ -36,7 +36,7 @@ def residual_acc(theta, accs, idxs, gravity_norm, least_squares = True):
         return z.flatten() @ z.flatten()
 
 
-def residual_gyr(theta, gyrs, accs, standstill_flags, dt, least_squares = True):
+def residual_gyr(theta, gyrs, accs, segment_map: ImuSegmentMap, dt, least_squares = True):
     '''
     Gyroscope cost function according to equation (16) in the paper
     '''
@@ -47,24 +47,28 @@ def residual_gyr(theta, gyrs, accs, standstill_flags, dt, least_squares = True):
     Rm = np.linalg.inv(acc_to_gyro)
     
     # find the indexes, when the sensor was rotated
-    standstill_changes = np.hstack((0, np.diff(standstill_flags)))
-    motion_starts = np.where(standstill_changes == -1)
-    motion_ends = np.where(standstill_changes == 1)
-    motion_start_end_idxs = []
-    for s, e in zip(*motion_starts, *motion_ends):
-        motion_start_end_idxs.append([s - 5, e + 5])
+    motion_segments = segment_map.motion_segments
+    margin = 5
     
-    z = np.zeros(2 * len(motion_start_end_idxs))
-    prev_idx_motion_end = 0
-    for i, (idx_motion_start, idx_motion_end) in enumerate(motion_start_end_idxs):
-        acc_start = np.mean(accs[prev_idx_motion_end:idx_motion_start,:], axis=0)
+    z = np.zeros(2 * len(motion_segments))
+    for i, motion_segment in enumerate(motion_segments):
+        prev_ss, next_ss = segment_map.query_next_prev_ss(motion_segment) 
+
+        if prev_ss is None or next_ss is None:
+            continue
+        
+        adj_prev_ss_start = prev_ss.start if prev_ss.start == 0 else prev_ss.start + margin
+        adj_prev_ss_end = prev_ss.end if prev_ss.end == segment_map.data_length else prev_ss.end - margin
+        acc_start = np.mean(accs[adj_prev_ss_start:adj_prev_ss_end,:], axis=0)
         
         roll_start_acc = np.arctan2(acc_start[1], acc_start[2])
         pitch_start_acc = np.arctan2(-acc_start[0], np.sqrt(acc_start[2]**2 + acc_start[1]**2))
         yaw_start = 0.0
         
         # gyroscope measurements during rotation, w_j in eq. (16)
-        gyr = gyrs[idx_motion_start:idx_motion_end,:]
+        adj_motion_start = motion_segment.start - margin
+        adj_motion_end = motion_segment.end + margin
+        gyr = gyrs[adj_motion_start:adj_motion_end,:]
         # equivalent to R_{a, j_start} in eq. (16)
         q = Quaternion.from_euler(roll_start_acc, pitch_start_acc, yaw_start)
         for w in gyr:
@@ -74,12 +78,9 @@ def residual_gyr(theta, gyrs, accs, standstill_flags, dt, least_squares = True):
 
         roll_end_gyr, pitch_end_gyr,_ = q.to_euler()
         
-        if i < len(motion_start_end_idxs) - 1:
-            next_idx_motion_start = motion_start_end_idxs[i+1][0]
-        else:
-            next_idx_motion_start = -1
-
-        acc_end = np.mean(accs[idx_motion_end:next_idx_motion_start], axis=0)
+        adj_next_ss_start = next_ss.start if next_ss.start == 0 else next_ss.start + margin
+        adj_next_ss_end = -1 if next_ss.end == segment_map.data_length else next_ss.end - margin
+        acc_end = np.mean(accs[adj_next_ss_start:adj_next_ss_end], axis=0)
         roll_end_acc = np.arctan2(acc_end[1], acc_end[2])
         pitch_end_acc = np.arctan2(-acc_end[0], np.sqrt(acc_end[2]**2 + acc_end[1]**2))
         
@@ -98,8 +99,6 @@ def residual_gyr(theta, gyrs, accs, standstill_flags, dt, least_squares = True):
         
         z[2*i]     = euldiff[0]
         z[2*i + 1] = euldiff[1]
-        
-        prev_idx_motion_end = idx_motion_end
            
     if least_squares:
         return z.flatten()
