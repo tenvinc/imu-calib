@@ -3,8 +3,9 @@ import scipy.optimize as optimize
 
 from code.imu_model import sensor_error_model, misalignment
 from code.datatypes import Quaternion
+from code.calib_params import CalibParams
 
-def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_standstill):
+def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_standstill, calib_params: CalibParams):
     '''
     Find calibration parameters according to cost function from eq. (10)
     For details see residual_acc function inside cost_functions.py
@@ -12,17 +13,19 @@ def find_calib_params_acc(least_squares, residual, theta, accelerations, idxs_st
     res = optimize.least_squares(residual, theta, 
                                  args=(accelerations,
                                        idxs_standstill,
+                                       calib_params.gravity_norm,
                                        least_squares,),
-                                 max_nfev = 25,
-                                 x_scale = [10., 10., 10., 10., 10., 10., 1., 1., 1.],
+                                 max_nfev = calib_params.acc_max_nfev,
+                                 x_scale = calib_params.acc_x_scales, 
                                  method='trf', loss='soft_l1',
                                  bounds = [
-                                       (-0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -1.1, -1.1, -1.1),
-                                       (0.11,   0.11,  0.11,  0.11,  0.11,  0.11,  1.1,  1.1,  1.1)],
+                                     calib_params.acc_param_bounds_min,
+                                     calib_params.acc_param_bounds_max
+                                 ]
         )
     return res.x
 
-def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accelerations, standstill_flags, dt):
+def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accelerations, standstill_flags, dt, calib_params: CalibParams):
     '''
     Find calibration parameters according to cost function from eq. (16)
     For details see residual_gyr function inside cost_functions.py
@@ -35,12 +38,13 @@ def find_calib_params_gyr(least_squares, residual, theta, ang_velocities, accele
                   standstill_flags,
                   dt,
                   least_squares,),
-            max_nfev = 50,
-            x_scale = [10., 10., 10., 10., 10., 10., 10., 10., 10., 10, 10, 10],
+            max_nfev = calib_params.gyr_max_nfev,
+            x_scale = calib_params.gyr_x_scales, 
             method='trf', loss='soft_l1',
             bounds = [
-                    (-0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11),
-                    (0.11,   0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11)],
+                calib_params.gyr_param_bounds_min,
+                calib_params.gyr_param_bounds_max
+            ]
         )
     return res.x
 

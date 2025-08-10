@@ -38,7 +38,7 @@ if __name__ == '__main__':
     # find accelerometer calibration parameters and calibrate accel measurements
     theta_found_acc = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     time_start = time.time()
-    theta_found_acc = find_calib_params_acc(True, residual_acc, theta_found_acc, accs, standstill > 0)
+    theta_found_acc = find_calib_params_acc(True, residual_acc, theta_found_acc, accs, standstill > 0, calib_params)
     time_end = time.time()
 
     print("ACC calibration done in: ", time_end - time_start, "seconds")
@@ -60,7 +60,7 @@ if __name__ == '__main__':
     print("Gyroscope residuals before calibration: ", residualSum())
     time_start = time.time()
     theta_found_gyr = find_calib_params_gyr(True, residual_gyr, theta_found_gyr, 
-        angs, accs_calibrated, standstill, 1.0/args.sampling_frequency)
+        angs, accs_calibrated, standstill, 1.0/args.sampling_frequency, calib_params)
     time_end = time.time()
     print("GYR calibration done in: ", time_end - time_start, "seconds")
     print("[ S_X     S_Y     S_Z     NO_X    NO_Y    NO_Z    B_X     B_Y     B_Z     E_X     E_Y     E_Z  ]")

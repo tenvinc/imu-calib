@@ -11,10 +11,15 @@ class CalibParams:
         self.min_standstill_cnt: int = int(self.min_standstill_duration * self.imu_freq)
         
         self.bias_compute_sample_size: int = 100
-
-
-    def __str__(self):
-        return f"CalibParams: \n"\
-            f"imu_frequency: {self.imu_freq}\n" \
-            f"standstill_accel_threshold: {self.standstill_accel_threshold}\n" \
-            f"min_standstill_duration"
+        
+        # optimization for accelerometer parameters
+        self.acc_max_nfev = 25
+        self.acc_x_scales =  [10., 10., 10., 10., 10., 10., 1., 1., 1.]
+        self.acc_param_bounds_min = [-0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -1.1, -1.1, -1.1]
+        self.acc_param_bounds_max = [0.11,   0.11,  0.11,  0.11,  0.11,  0.11,  1.1,  1.1,  1.1]
+        
+        # optimization for gyroscope parameters
+        self.gyr_max_nfev = 50
+        self.gyr_x_scales = [10., 10., 10., 10., 10., 10., 10., 10., 10., 10, 10, 10]
+        self.gyr_param_bounds_min = [-0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11]
+        self.gyr_param_bounds_max = [0.11,   0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11,  0.11]
