@@ -5,7 +5,7 @@ class CalibParams:
         self.gravity_norm: float = 9.81
 
         self.imu_freq: int = 100
-        self.standstill_accel_threshold: float = 0.13
+        self.standstill_gyr_threshold: float = 0.13
         # Duration of standstill must exceed this value to be considered
         self.min_standstill_duration: float = 0.6 # seconds
         self.min_standstill_cnt: int = int(self.min_standstill_duration * self.imu_freq)

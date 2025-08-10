@@ -11,7 +11,7 @@ def generate_standstill_flags(imu_data, calib_params: CalibParams):
     counter_after_motion = 60
     # generate standstill flags
     for i, m in enumerate(imu_data):
-        if np.linalg.norm(m[3:6]) < calib_params.standstill_accel_threshold:
+        if np.linalg.norm(m[3:6]) < calib_params.standstill_gyr_threshold:
             counter_after_motion += 1
             if counter_after_motion > calib_params.min_standstill_cnt:
                 standstill[i] = 1
