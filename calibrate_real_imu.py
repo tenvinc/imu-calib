@@ -51,7 +51,7 @@ if __name__ == '__main__':
     plot_accelerations_before_and_after(accs, accs_calibrated)
     
     # filter useful motion segments
-    good_motion_segments = filter_good_motion_segments(segment_map.motion_segments, calib_params)
+    good_motion_segments = filter_good_motion_segments(segment_map, segment_map.motion_segments, calib_params)
     print(f"Filtered {len(good_motion_segments)} vs Original {len(segment_map.motion_segments)}")
 
     # find gyroscope calibration parameters

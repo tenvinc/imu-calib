@@ -2,22 +2,23 @@ import matplotlib.pyplot as plt
 import numpy as np
 from mpl_toolkits.mplot3d import Axes3D
 
-from code.datatypes import Quaternion
+from code.datatypes import Quaternion, ImuIndex
 from code.helpers import integrate_gyroscope
 from code.calib_params import CalibParams
 
 def generate_standstill_flags(imu_data, calib_params: CalibParams):
     standstill = np.zeros(len(imu_data))
-    counter_after_motion = 60
+    counter_after_motion = calib_params.standstill_margin
     # generate standstill flags
     for i, m in enumerate(imu_data):
-        if np.linalg.norm(m[3:6]) < calib_params.standstill_gyr_threshold:
+        if np.linalg.norm(m[ImuIndex.WX:ImuIndex.WZ]) < calib_params.standstill_gyr_threshold and \
+            np.linalg.norm(m[ImuIndex.AX:ImuIndex.AZ]) < calib_params.standstill_acc_norm_threshold:
             counter_after_motion += 1
-            if counter_after_motion > calib_params.min_standstill_cnt:
+            if counter_after_motion > calib_params.standstill_margin:
                 standstill[i] = 1
         else:
             standstill[i] = 0
-            standstill[i-calib_params.min_standstill_cnt:i] = 0
+            standstill[i-calib_params.standstill_margin:i] = 0
             counter_after_motion = 0
 
     return standstill

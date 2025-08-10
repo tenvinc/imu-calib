@@ -5,10 +5,13 @@ class CalibParams:
         self.gravity_norm: float = 9.81
 
         self.imu_freq: int = 100
+
+        # Standstill parameters
         self.standstill_gyr_threshold: float = 0.13
+        self.standstill_acc_norm_threshold: float = 11.0
         # Duration of standstill must exceed this value to be considered
         self.min_standstill_duration: float = 0.6 # seconds
-        self.min_standstill_cnt: int = int(self.min_standstill_duration * self.imu_freq)
+        self.standstill_margin: int = int(self.min_standstill_duration * self.imu_freq)
         
         self.bias_compute_sample_size: int = 100
         
@@ -27,6 +30,8 @@ class CalibParams:
         # preprocessing filter to choose good motion segments
         self._motion_segment_min_dur = 1.0
         self._motion_segment_max_dur = 5.0
+        # Minimum required length of standstill segments before and after to be used during gyroscope calibration
+        self._motion_standstill_req_dur = 0.2  # seconds
         
     @property
     def motion_segment_min_len(self):
@@ -35,3 +40,7 @@ class CalibParams:
     @property
     def motion_segment_max_len(self):
         return int(self._motion_segment_max_dur * self.imu_freq)
+    
+    @property
+    def motion_standstill_req_len(self):
+        return int(self._motion_standstill_req_dur * self.imu_freq)
