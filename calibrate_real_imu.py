@@ -47,6 +47,7 @@ if __name__ == '__main__':
     print("[ S_X     S_Y     S_Z     NO_X    NO_Y    NO_Z    B_X     B_Y     B_Z   ]")
     print(theta_found_acc)
     accs_calibrated = calibrate_accelerometer(accs, theta_found_acc)
+    plot_accelerations_3d(accs, accs_calibrated, standstill > 0)
     plot_accelerations_before_and_after(accs, accs_calibrated)
     
     # filter useful motion segments

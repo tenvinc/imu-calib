@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+from mpl_toolkits.mplot3d import Axes3D
 
 from code.datatypes import Quaternion
 from code.helpers import integrate_gyroscope
@@ -105,4 +106,41 @@ def plot_accelerations_before_and_after(accs, accs_calibrated):
     ax.plot(times, np.linalg.norm(accs_calibrated, axis=1), alpha = 0.5)
     ax.legend(["Uncalibrated norm", "Calibrated norm"])
     ax.set(xlabel='$time, s$', ylabel='$m/s^2$', ylim = [8.81, 10.81])
+    plt.show()
+
+def plot_accelerations_3d(accs, accs_calibrated, standstill_idxes):
+    acc_x, acc_y, acc_z = accs[standstill_idxes][:, 0], accs[standstill_idxes][:, 1], accs[standstill_idxes][:, 2]
+    acc_cal_x, acc_cal_y, acc_cal_z = accs_calibrated[standstill_idxes][:, 0], accs_calibrated[standstill_idxes][:, 1], accs_calibrated[standstill_idxes][:, 2]
+
+    fig, axes = plt.subplots(2, 2)
+    axes[0, 0].scatter(acc_x, acc_y, color='red', marker='o')
+    # axes[0, 0].scatter(acc_cal_x, acc_cal_y, color='green', marker='+')
+    axes[0, 0].axis('equal')
+    axes[0, 0].set_xlabel('X')
+    axes[0, 0].set_ylabel('Y')
+    axes[0, 0].set_title('Acceleration XY')
+
+    axes[0, 1].scatter(acc_y, acc_z, color='red', marker='o')
+    # axes[0, 1].scatter(acc_cal_y, acc_cal_z, color='green', marker='+')
+    axes[0, 1].axis('equal')
+    axes[0, 1].set_xlabel('Y')
+    axes[0, 1].set_ylabel('Z')
+    axes[0, 1].set_title('Acceleration YZ')
+
+    axes[1, 0].scatter(acc_x, acc_z, color='red', marker='o')
+    # axes[1, 0].scatter(acc_cal_x, acc_cal_z, color='green', marker='+')
+    axes[1, 0].axis('equal')
+    axes[1, 0].set_xlabel('X')
+    axes[1, 0].set_ylabel('Z')
+    axes[1, 0].set_title('Acceleration XZ')
+    
+    axes[1, 1] = fig.add_subplot(2, 2, 4, projection='3d')
+    axes[1, 1].scatter3D(acc_x, acc_y, acc_z)
+    axes[1, 1].set_box_aspect(aspect=(1, 1, 1))
+    # Set labels and title
+    axes[1, 1].set_xlabel('X-axis')
+    axes[1, 1].set_ylabel('Y-axis')
+    axes[1, 1].set_zlabel('Z-axis')
+    axes[1, 1].set_title('3D plot of calibrated acceleration')
+
     plt.show()
