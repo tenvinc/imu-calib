@@ -45,13 +45,17 @@ if __name__ == '__main__':
     
     # Calculate acceleration residual
     residual_sum = residual_acc(theta_found_acc, accs, standstill > 0, calib_params.gravity_norm, least_squares=True) 
-    print(f"ACC residuals: {residual_sum @ residual_sum}")
+    num_standstill_samples = residual_sum.shape[0] / 3
+    acc_residual_sum = residual_sum @ residual_sum
+    print(f"Total ACC residuals: {acc_residual_sum}")
+    avg_acc_residual_sum = acc_residual_sum / num_standstill_samples
+    print(f"ACC residuals per standstill sample: {avg_acc_residual_sum}")
     accs_calibrated = calibrate_accelerometer(accs, theta_found_acc)
     plot_accelerations_3d(accs, accs_calibrated, standstill > 0)
     plot_accelerations_before_and_after(accs, accs_calibrated)
     
     # filter useful motion segments
-    good_motion_segments = filter_good_motion_segments(segment_map.motion_segments, calib_params)
+    good_motion_segments = filter_good_motion_segments(segment_map, segment_map.motion_segments, calib_params)
     print(f"Filtered {len(good_motion_segments)} vs Original {len(segment_map.motion_segments)}")
 
     residualSum = lambda: np.sum(np.rad2deg(residual_gyr(theta_found_gyr, 
@@ -59,8 +63,6 @@ if __name__ == '__main__':
              accs_calibrated,
              good_motion_segments,
              segment_map, dt))**2)
-    print("Gyr residuals: ", residualSum())
-    
-    total_motion_time = sum((segment.size / calib_params.imu_freq) for segment in good_motion_segments)
-    print(f"Total motion duration: {total_motion_time:.2f}s")
-    print("Gyroscope residuals after calibration (/s): ", residualSum() / total_motion_time)
+    gyr_residual_after_calib = residualSum()
+    print("Gyro residuals (deg^2): ", gyr_residual_after_calib)
+    print("Gyroscope residuals per motion(deg^2): ", gyr_residual_after_calib / len(good_motion_segments))

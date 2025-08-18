@@ -72,8 +72,6 @@ if __name__ == '__main__':
     print("GYR calibration done in: ", time_end - time_start, "seconds")
     print("[ S_X     S_Y     S_Z     NO_X    NO_Y    NO_Z    B_X     B_Y     B_Z     E_X     E_Y     E_Z  ]")
     print(theta_found_gyr)
-    print("Gyroscope residuals after calibration: ", residualSum())
-    
-    total_motion_time = sum((segment.size / calib_params.imu_freq) for segment in good_motion_segments)
-    print(f"Total motion duration: {total_motion_time:.2f}s")
-    print("Gyroscope residuals after calibration (/s): ", residualSum() / total_motion_time)
+    gyr_residual_after_calib = residualSum()
+    print(f"Gyroscope residuals (deg^2) after calibration: {gyr_residual_after_calib}")
+    print("Gyroscope residuals per motion(deg^2): ", gyr_residual_after_calib / len(good_motion_segments))
