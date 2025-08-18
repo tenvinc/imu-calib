@@ -240,6 +240,6 @@ class ImuSegmentMap():
     
     def query_next_prev_ss(self, motion_segment):
         prev_ss_idx, next_ss_idx = self._motion_adj_ss_map[motion_segment.id]
-        prev_ss = None if prev_ss_idx < 0 or prev_ss_idx >= len(self._standstill_segments) else self._standstill_segments[prev_ss_idx]
-        next_ss = None if next_ss_idx < 0 or next_ss_idx >= len(self._standstill_segments) else self._standstill_segments[next_ss_idx]
+        prev_ss = None if prev_ss_idx is None or prev_ss_idx < 0 or prev_ss_idx >= len(self._standstill_segments) else self._standstill_segments[prev_ss_idx]
+        next_ss = None if next_ss_idx is None or next_ss_idx < 0 or next_ss_idx >= len(self._standstill_segments) else self._standstill_segments[next_ss_idx]
         return (prev_ss, next_ss)
